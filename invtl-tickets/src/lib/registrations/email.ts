@@ -13,14 +13,20 @@ export function passEmailHtml(kind: 'confirm' | 'reminder', r: Registration, ev:
   const d = formatShowDate(ev.dateISO);
   const link = `${siteUrl()}/pass/${r.pass_code}`;
   const heading = kind === 'confirm' ? `You're in, ${esc(r.first_name)}.` : `See you tomorrow, ${esc(r.first_name)}.`;
+  const type = passTypeOf(r.pass_type);
+  const isCar = type === 'showcase' || type === 'featured';
+  const t = PASS_TYPES[type];
+  const color = type === 'featured' ? 'Red' : type === 'showcase' ? 'Yellow' : type === 'vip' ? 'Blue' : 'White';
+  const plate = String((r as any).license_plate ?? (r as any).plate ?? '').toUpperCase();
   const lead =
     kind === 'confirm'
-      ? `Your pass for ${esc(ev.title)} is ready. Open it on your phone at the gate. Screenshots won't be accepted.`
+      ? isCar
+        ? `Your car is approved for ${esc(ev.title)}. You have a ${color.toLowerCase()} ${esc(t.label)} pass. Open it on your phone at the gate and you'll be sent to the showcase floor. Screenshots won't be accepted.`
+        : `Your pass for ${esc(ev.title)} is ready. Open it on your phone at the gate. Screenshots won't be accepted.`
       : `Gates open${ev.timeLabel ? ' at ' + esc(ev.timeLabel) : ''}. Open your pass before you arrive so it's ready when you pull up. The gate word appears on it in the morning.`;
   const row = (k: string, v: string) =>
     `<tr><td style="padding:11px 0;border-bottom:1px solid #2a2a2c;font:11px 'IBM Plex Mono',Menlo,monospace;letter-spacing:.12em;color:#8e8e93">${k}</td><td align="right" style="padding:11px 0;border-bottom:1px solid #2a2a2c;font:13px 'IBM Plex Mono',Menlo,monospace;color:#fff">${v}</td></tr>`;
   const party = `${r.party_size} ${r.party_size > 1 ? 'GUESTS' : 'GUEST'}`;
-  const t = PASS_TYPES[passTypeOf(r.pass_type)];
 
   return `<!doctype html><html><body style="margin:0;background:#000;color:#fff">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:24px 12px">
@@ -34,14 +40,18 @@ ${ev.image ? `<tr><td><img src="${esc(ev.image)}" width="600" alt="" style="disp
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #2a2a2c;margin-bottom:26px">
 ${row('PASS', 'Nº ' + padNo(r.pass_number))}
 ${row('TYPE', t.label.toUpperCase())}
+${row('COLOR', `<span style="display:inline-block;width:10px;height:10px;background:${t.bg};border:1px solid #fff;vertical-align:middle;margin-right:6px"></span>${color.toUpperCase()}`)}
+${isCar && plate ? row('CAR PLATE', esc(plate)) : ''}
 ${row('EVENT', esc(ev.title.toUpperCase()))}
 ${row('DATE', `${d.short} ${d.dots}${ev.timeLabel ? ' · ' + esc(ev.timeLabel) : ''}`)}
 ${ev.venue ? row('VENUE', esc(ev.venue.toUpperCase())) : ''}
-${row('PARTY', party)}
+${isCar ? '' : row('PARTY', party)}
 </table>
 <a href="${link}" style="display:block;text-align:center;background:#fff;color:#000;font:700 14px 'Space Grotesk',Helvetica,Arial,sans-serif;letter-spacing:.2em;padding:18px;text-decoration:none">OPEN MY PASS</a>
 <p style="margin:18px 0 0;font-size:13px;color:#8e8e93">Tip: open the pass, then add it to your home screen so it's one tap away on the day.</p>
-<p style="margin:14px 0 0;padding:12px 14px;border:1px solid #fff;font-size:13px;color:#cfcfd2"><b style="color:#fff">SHOW ENTRY ONLY.</b> This ticket gets you into the show as a guest. It does not register a car for display and does not include parking.</p>
+${isCar
+  ? `<p style="margin:14px 0 0;padding:12px 14px;border:1px solid ${t.bg};font-size:13px;color:#cfcfd2"><b style="color:#fff">SHOWCASE CAR.</b> This pass is for the approved car${plate ? ' (plate ' + esc(plate) + ')' : ''}. Arrive in that car so the gate team can match the plate. No burnouts, no revving, no speeding in or out.</p>`
+  : `<p style="margin:14px 0 0;padding:12px 14px;border:1px solid #fff;font-size:13px;color:#cfcfd2"><b style="color:#fff">SHOW ENTRY ONLY.</b> This ticket gets you into the show as a guest. It does not register a car for display and does not include parking.</p>`}
 </td></tr>
 <tr><td style="border-top:1px solid #1d1d1f;padding:18px 30px;font:11px 'IBM Plex Mono',Menlo,monospace;color:#8e8e93;letter-spacing:.1em">@THEINVTL &nbsp;·&nbsp; THEINVTL.COM</td></tr>
 <tr><td style="padding:0 30px 18px;font:9.5px 'IBM Plex Mono',Menlo,monospace;color:#6e6e73;letter-spacing:.14em">CREATED FOR INVTL BY &nbsp;<img src="${siteUrl()}/torq-technologies.png" alt="TorqTechnologies" height="14" style="height:14px;width:auto;vertical-align:middle;opacity:.8"></td></tr>
@@ -52,7 +62,10 @@ export async function sendPassEmail(kind: 'confirm' | 'reminder', r: Registratio
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false as const, error: 'RESEND_API_KEY is not set' };
   const subject =
-    kind === 'confirm' ? `Your INVTL pass — Nº ${padNo(r.pass_number)}` : `Tomorrow: INVTL — your pass inside`;
+    kind === 'confirm'
+      ? ['showcase', 'featured'].includes(passTypeOf(r.pass_type))
+        ? `You're approved: ${PASS_TYPES[passTypeOf(r.pass_type)].label} pass Nº ${padNo(r.pass_number)}`
+        : `Your INVTL pass: Nº ${padNo(r.pass_number)}` : `Tomorrow: INVTL, your pass inside`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
