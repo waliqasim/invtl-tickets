@@ -7,6 +7,7 @@ import CreatedBy from '@/components/registrations/CreatedBy';
 import EntryNotice from '@/components/registrations/EntryNotice';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 export const metadata = { title: 'Spectator Tickets | INVTL', description: 'Free spectator registration for INVTL shows.' };
 
 export default async function SpectatorIndex() {
