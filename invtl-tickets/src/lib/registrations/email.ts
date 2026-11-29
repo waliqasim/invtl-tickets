@@ -22,7 +22,9 @@ export function passEmailHtml(kind: 'confirm' | 'reminder', r: Registration, ev:
     kind === 'confirm'
       ? isCar
         ? `Your car is approved for ${esc(ev.title)}. You have a ${color.toLowerCase()} ${esc(t.label)} pass. Open it on your phone at the gate and you'll be sent to the showcase floor. Screenshots won't be accepted.`
-        : `Your pass for ${esc(ev.title)} is ready. Open it on your phone at the gate. Screenshots won't be accepted.`
+        : type === 'vip'
+          ? `You've been upgraded to VIP for ${esc(ev.title)}. Your pass is now blue. Open it on your phone at the gate. Screenshots won't be accepted.`
+          : `Your pass for ${esc(ev.title)} is ready. Open it on your phone at the gate. Screenshots won't be accepted.`
       : `Gates open${ev.timeLabel ? ' at ' + esc(ev.timeLabel) : ''}. Open your pass before you arrive so it's ready when you pull up. The gate word appears on it in the morning.`;
   const row = (k: string, v: string) =>
     `<tr><td style="padding:11px 0;border-bottom:1px solid #2a2a2c;font:11px 'IBM Plex Mono',Menlo,monospace;letter-spacing:.12em;color:#8e8e93">${k}</td><td align="right" style="padding:11px 0;border-bottom:1px solid #2a2a2c;font:13px 'IBM Plex Mono',Menlo,monospace;color:#fff">${v}</td></tr>`;
@@ -51,6 +53,8 @@ ${isCar ? '' : row('PARTY', party)}
 <p style="margin:18px 0 0;font-size:13px;color:#8e8e93">Tip: open the pass, then add it to your home screen so it's one tap away on the day.</p>
 ${isCar
   ? `<p style="margin:14px 0 0;padding:12px 14px;border:1px solid ${t.bg};font-size:13px;color:#cfcfd2"><b style="color:#fff">SHOWCASE CAR.</b> This pass is for the approved car${plate ? ' (plate ' + esc(plate) + ')' : ''}. Arrive in that car so the gate team can match the plate. No burnouts, no revving, no speeding in or out.</p>`
+  : type === 'vip'
+  ? `<p style="margin:14px 0 0;padding:12px 14px;border:1px solid ${t.bg};font-size:13px;color:#cfcfd2"><b style="color:#fff">VIP GUEST.</b> Show your blue pass at the gate. This ticket is for guest entry and does not register a car for display.</p>`
   : `<p style="margin:14px 0 0;padding:12px 14px;border:1px solid #fff;font-size:13px;color:#cfcfd2"><b style="color:#fff">SHOW ENTRY ONLY.</b> This ticket gets you into the show as a guest. It does not register a car for display and does not include parking.</p>`}
 </td></tr>
 <tr><td style="border-top:1px solid #1d1d1f;padding:18px 30px;font:11px 'IBM Plex Mono',Menlo,monospace;color:#8e8e93;letter-spacing:.1em">@THEINVTL &nbsp;·&nbsp; THEINVTL.COM</td></tr>
@@ -65,7 +69,9 @@ export async function sendPassEmail(kind: 'confirm' | 'reminder', r: Registratio
     kind === 'confirm'
       ? ['showcase', 'featured'].includes(passTypeOf(r.pass_type))
         ? `You're approved: ${PASS_TYPES[passTypeOf(r.pass_type)].label} pass Nº ${padNo(r.pass_number)}`
-        : `Your INVTL pass: Nº ${padNo(r.pass_number)}` : `Tomorrow: INVTL, your pass inside`;
+        : passTypeOf(r.pass_type) === 'vip'
+          ? `You're VIP: INVTL pass Nº ${padNo(r.pass_number)}`
+          : `Your INVTL pass: Nº ${padNo(r.pass_number)}` : `Tomorrow: INVTL, your pass inside`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
