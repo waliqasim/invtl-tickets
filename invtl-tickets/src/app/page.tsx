@@ -54,6 +54,17 @@ export default function ChoosePage() {
             </Link>
           ))}
         </div>
+
+        <Link
+          href="/find"
+          className="mt-6 flex items-center justify-between border border-neutral-800 px-6 py-5 transition-colors hover:border-white md:px-8"
+        >
+          <span>
+            <span className="block font-mono text-[11px] uppercase tracking-[0.16em] text-neutral-400">Already registered?</span>
+            <span className="mt-1 block text-lg font-bold uppercase">Find my pass</span>
+          </span>
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]">→</span>
+        </Link>
       </section>
 
       <footer className="border-t border-neutral-800">

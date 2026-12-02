@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CreatedBy from './CreatedBy';
-import { PASS_TYPES, type PassType } from '@/lib/registrations/passTypes';
+import { PASS_TYPES, passTypeOf, type PassType } from '@/lib/registrations/passTypes';
 
 type Props = {
   code: string;
@@ -28,6 +28,40 @@ export default function PassCard(p: Props) {
   const [now, setNow] = useState<string>('');
   const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'error' | 'done'; text: string } | null>(null);
+  // Color and status update live while the pass is open (e.g. car accepted → yellow, made VIP → blue)
+  const [passType, setPassType] = useState<PassType>(p.passType);
+  const [status, setStatus] = useState<Props['status']>(p.status);
+
+  useEffect(() => {
+    setPassType(p.passType);
+    setStatus(p.status);
+  }, [p.passType, p.status]);
+
+  useEffect(() => {
+    let stop = false;
+    async function check() {
+      try {
+        const res = await fetch(`/api/pass/live?code=${p.code}`, { cache: 'no-store' });
+        if (!res.ok || stop) return;
+        const json = await res.json();
+        setPassType(passTypeOf(json.type));
+        if (json.status === 'valid' || json.status === 'checked_in' || json.status === 'cancelled') setStatus(json.status);
+      } catch {
+        // offline at the gate: keep showing the last known pass
+      }
+    }
+    check();
+    const id = setInterval(check, 8000);
+    const onShow = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => {
+      stop = true;
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onShow);
+    };
+  }, [p.code]);
 
   // Live clock, ticking every second. A screenshot freezes it.
   useEffect(() => {
@@ -57,12 +91,12 @@ export default function PassCard(p: Props) {
     router.refresh();
   }
 
-  const t = PASS_TYPES[p.passType];
+  const t = PASS_TYPES[passType];
 
   const badge =
-    p.status === 'checked_in'
+    status === 'checked_in'
       ? { text: 'CHECKED IN', cls: 'bg-white text-black border-white', dot: 'bg-black' }
-      : p.status === 'cancelled'
+      : status === 'cancelled'
         ? { text: 'CANCELLED', cls: 'border-neutral-600 text-neutral-500', dot: 'bg-neutral-600' }
         : { text: 'VALID', cls: 'border-white', dot: 'bg-white invtl-pulse' };
 
@@ -150,7 +184,7 @@ export default function PassCard(p: Props) {
           </div>
         </div>
 
-        {p.status === 'valid' && !confirming && (
+        {status === 'valid' && !confirming && (
           <button onClick={() => setConfirming(true)} className="mt-6 border border-neutral-600 px-3.5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] hover:border-white">
             Can&apos;t make it? Cancel pass
           </button>
