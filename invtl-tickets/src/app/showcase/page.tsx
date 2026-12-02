@@ -35,12 +35,6 @@ export default async function ShowcasePage() {
             Pick an upcoming show and tell us about your car. We review every submission before the show and reach out if
             you&apos;re confirmed.
           </p>
-          <a
-            href="/find"
-            className="mt-5 inline-block border border-white px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-black"
-          >
-            Already applied? Check my status →
-          </a>
           <dl className="mt-8 border-t border-neutral-800">
             {[
               ['Main showcase', 'Supercars. Free'],

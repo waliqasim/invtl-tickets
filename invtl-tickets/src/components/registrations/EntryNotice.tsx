@@ -8,10 +8,6 @@ export default function EntryNotice({ className = '' }: { className?: string }) 
         include parking. Want to show your car?{' '}
         <a href="/showcase" className="underline underline-offset-4 hover:text-white">Register your car here</a>.
       </p>
-      <p className="mt-2 text-sm text-neutral-300">
-        Already registered?{' '}
-        <a href="/find" className="font-semibold underline underline-offset-4 hover:text-white">Find my pass</a>.
-      </p>
     </div>
   );
 }
